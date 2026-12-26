@@ -1,8 +1,204 @@
----
-# Feel free to add content and custom Front Matter to this file.
-# To modify the layout, see https://jekyllrb.com/docs/themes/#overriding-theme-defaults
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Müslüm, sistem yöneticisi</title>
+<meta name="description" content="Müslüm, sistem yöneticisi. Sistemleri çalışır durumda tutuyor, tekrar eden işleri otomatikleştiriyor.">
+<link rel="canonical" href="https://mslmdnlr.github.io/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mslmdnlr.github.io/">
+<meta property="og:title" content="Müslüm, sistem yöneticisi">
+<meta property="og:description" content="Sistemleri çalışır durumda tutuyor, tekrar eden işleri otomatikleştiriyor.">
+<meta property="og:image" content="https://mslmdnlr.github.io/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#06090b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%2306090b'/%3E%3Cpath d='M6 8h20v4H6zm0 6h20v4H6zm0 6h20v4H6z' fill='%23d7e6ec'/%3E%3C/svg%3E">
+<script>
+  // Dil, sayfa çizilmeden önce seçilir: ?lang= > kayıtlı tercih > tarayıcı dili
+  (function () {
+    var saved = null;
+    try { saved = localStorage.getItem("lang"); } catch (e) {}
+    var lang = new URLSearchParams(location.search).get("lang") || saved || navigator.language || "tr";
+    document.documentElement.lang = lang.toLowerCase().indexOf("tr") === 0 ? "tr" : "en";
+  })();
+</script>
+<style>
+  :root { --room: #06090b; --text: #f0f4f5; --muted: #a7b4ba; }
+  * { box-sizing: border-box; }
+  html[lang="tr"] body [lang="en"], html[lang="en"] body [lang="tr"] { display: none; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100svh; display: flex; background: var(--room); color: var(--text);
+    font: 300 1.125rem/1.55 Bahnschrift, "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
+  }
+  .aisle { position: fixed; inset: 0; width: 100%; height: 100%; }
+  main {
+    position: relative; flex: 1; display: flex; flex-direction: column; justify-content: flex-end;
+    padding: clamp(1.5rem, 5vw, 4.5rem);
+    background: linear-gradient(to top, rgb(6 9 11 / .92), rgb(6 9 11 / .55) 45%, transparent 75%);
+  }
+  h1 { margin: 0 0 0 -.05em; font-size: clamp(4rem, 13vw, 11rem); font-weight: 300; line-height: .95; letter-spacing: -.035em; }
+  .role { margin: 1.25rem 0 0; font-size: clamp(1.375rem, 2.2vw, 1.75rem); line-height: 1.3; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 1.5rem 3rem; margin-top: .35rem; }
+  .about { margin: 0; max-width: 38rem; color: var(--muted); }
+  .links { display: flex; gap: 2rem; }
+  .links > * {
+    font: inherit; padding: .5rem 0; border: 0; background: none; color: var(--text); cursor: pointer;
+    text-decoration: underline; text-decoration-color: #64737a; text-decoration-thickness: 1px; text-underline-offset: .35em;
+  }
+  .links > :hover { text-decoration-color: currentColor; }
+  .links > [hidden] { display: none; }
+  :focus-visible { outline: 2px solid var(--text); outline-offset: 4px; }
+</style>
+</head>
+<body>
+<canvas class="aisle" aria-hidden="true"></canvas>
+<main>
+  <h1>Müslüm</h1>
+  <p class="role"><span lang="tr">Sistem yöneticisi</span><span lang="en">System administrator</span></p>
+  <div class="foot">
+    <p class="about"><span lang="tr">Sistemleri çalışır durumda tutuyor, tekrar eden işleri otomatikleştiriyorum.</span><span lang="en">I keep systems running and automate repetitive work.</span></p>
+    <div class="links">
+      <a href="https://github.com/mslmdnlr">GitHub</a>
+      <button class="lang" type="button" hidden><span lang="tr">English</span><span lang="en">Türkçe</span></button>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var root = document.documentElement, langButton = document.querySelector(".lang");
+  function sync() {
+    document.title = root.lang === "tr" ? "Müslüm, sistem yöneticisi" : "Müslüm, system administrator";
+  }
+  langButton.hidden = false;
+  langButton.addEventListener("click", function () {
+    root.lang = root.lang === "tr" ? "en" : "tr";
+    try { localStorage.setItem("lang", root.lang); } catch (e) {}
+    sync();
+  });
+  sync();
+})();
 
-layout: home
-title: Home
-banner: "/assets/images/banners/home.jpeg"
----
+(function () {
+  // Tek kaçış noktalı veri merkezi koridoru. Birimler metre gibi düşünülebilir.
+  var SIDE = 1.15, TOP = 1.05, FLOOR = -1.25, CEILING = 1.75, NEAR = .55, RACKS = 16, UNITS = 21;
+  var canvas = document.querySelector(".aisle"), ctx = canvas.getContext("2d");
+  var still = matchMedia("(prefers-reduced-motion: reduce)");
+  var W, H, focal, cx, cy, look = 0, target = 0, begin = performance.now() + 200, drawnStill = false;
+
+  // Sabit tohum: koridor her açılışta aynı görünür
+  var seed = 11;
+  function rnd() { return (seed = seed * 16807 % 2147483647) / 2147483647; }
+  var lamps = [];
+  for (var s = -1; s <= 1; s += 2) for (var i = 0; i < RACKS; i++) for (var u = 0; u < UNITS; u++) {
+    if (rnd() < .3 || i === 0) continue;   // en yakın kabin kadrajın kenarında, ışıksız kalır
+    var n = 1 + Math.floor(rnd() * 3);
+    for (var k = 0; k < n; k++) lamps.push({
+      s: s, i: i, y: FLOOR + .1 + (u + .5) * (TOP - FLOOR - .15) / UNITS, z: i + .14 + k * .055,
+      amber: rnd() < .035, speed: .0004 + rnd() * .0016, phase: rnd() * 6.28
+    });
+  }
+
+  function resize() {
+    var dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    focal = Math.max(W * .42, H * .62); cy = H * .4; drawnStill = false;
+  }
+  function px(x, z) { return cx + focal * x / z; }
+  function py(y, z) { return cy - focal * y / z; }
+  function quad(a, color) {
+    ctx.beginPath();
+    for (var i = 0; i < 4; i++) ctx.lineTo(px(a[i][0], a[i][2]), py(a[i][1], a[i][2]));
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  }
+  function grey(v) { return "rgb(" + Math.round(6 + v * 150) + "," + Math.round(9 + v * 164) + "," + Math.round(11 + v * 172) + ")"; }
+  // Tavan ışıkları uzaktan yakına sırayla yanar
+  function lit(i, t) { return Math.max(0, Math.min(1, (t - (RACKS - i) * 110) / 700)); }
+
+  // Yatayda kenarları yumuşayan ışık şeridi
+  function strip(half, y, z0, z1, alpha) {
+    var g = ctx.createLinearGradient(px(-half, z0), 0, px(half, z0), 0);
+    g.addColorStop(0, "rgba(212,230,238,0)"); g.addColorStop(.5, "rgba(212,230,238," + alpha + ")"); g.addColorStop(1, "rgba(212,230,238,0)");
+    quad([[-half, y, z0], [half, y, z0], [half, y, z1], [-half, y, z1]], g);
+  }
+
+  function draw(now) {
+    var t = still.matches ? 1e6 : now - begin;
+    // Işıklar yanarken kamera koridorda yarım adım ilerleyip durur
+    var move = .7 * Math.pow(1 - Math.max(0, Math.min(1, t / 3600)), 3);
+    look += (target - look) * .04;
+    cx = W * (W > 800 ? .64 : .5) - look * W * .025;
+    ctx.fillStyle = "#06090b"; ctx.fillRect(0, 0, W, H);
+    // koridorun sonu: duvar ve aydınlık kapı
+    var end = lit(RACKS, t), zEnd = RACKS + NEAR + move;
+    quad([[-SIDE, FLOOR, zEnd], [SIDE, FLOOR, zEnd], [SIDE, CEILING, zEnd], [-SIDE, CEILING, zEnd]], grey(.02 + end * .12));
+    quad([[-.5, FLOOR, zEnd], [.5, FLOOR, zEnd], [.5, .7, zEnd], [-.5, .7, zEnd]], "rgba(222,236,243," + end * .8 + ")");
+    for (var i = RACKS - 1; i >= -1; i--) {
+      var z0 = Math.max(.3, i + NEAR + move), z1 = i + NEAR + move + .97;
+      if (z1 < .4) continue;
+      var on = lit(i, t), fog = Math.exp(-i * .13), light = on * fog;
+      // zemin ve ışığın zemindeki yansıması
+      quad([[-SIDE, FLOOR, z0], [SIDE, FLOOR, z0], [SIDE, FLOOR, z1 + .022], [-SIDE, FLOOR, z1 + .022]], grey(.02 + light * .1));
+      strip(1, FLOOR, z0, z1 + .022, light * .1);
+      strip(.34, FLOOR, z0, z1 + .022, light * .24);
+      for (var s = -1; s <= 1; s += 2) {
+        var x = s * SIDE;
+        var g = ctx.createLinearGradient(0, py(TOP, z0), 0, py(FLOOR, z0));
+        g.addColorStop(0, grey(.03 + light * .3)); g.addColorStop(.45, grey(.02 + light * .13)); g.addColorStop(1, grey(.015 + light * .07));
+        quad([[x, TOP, z0], [x, TOP, z1], [x, FLOOR, z1], [x, FLOOR, z0]], g);
+        ctx.strokeStyle = "rgba(4,7,9,.75)"; ctx.lineWidth = Math.max(.5, focal * .006 / z0);
+        ctx.beginPath();
+        for (var u = 1; u < UNITS; u++) {
+          var y = FLOOR + .1 + u * (TOP - FLOOR - .15) / UNITS;
+          ctx.moveTo(px(x, z0 + .06), py(y, z0 + .06)); ctx.lineTo(px(x, z1 - .06), py(y, z1 - .06));
+        }
+        ctx.stroke();
+        // kapak kolu ve üst kenarda yakalanan ışık
+        if (i >= 0) quad([[x, .12, z1 - .1], [x, .12, z1 - .075], [x, -.28, z1 - .075], [x, -.28, z1 - .1]], grey(.04 + light * .5));
+        ctx.strokeStyle = "rgba(214,231,239," + light * .4 + ")"; ctx.lineWidth = Math.max(.5, focal * .003 / z0);
+        ctx.beginPath(); ctx.moveTo(px(x, z0), py(TOP, z0)); ctx.lineTo(px(x, z1), py(TOP, z1)); ctx.stroke();
+        // kabinlerin üstündeki kablo kanalı
+        quad([[s * .8, 1.42, z0], [s * 1.05, 1.42, z0], [s * 1.05, 1.42, z1 + .03], [s * .8, 1.42, z1 + .03]], grey(.015 + light * .09));
+        quad([[x, TOP, z1], [x, TOP, z1 + .03], [x, FLOOR, z1 + .03], [x, FLOOR, z1]], "#030506");
+      }
+      // tavan armatürü
+      if (on > 0) {
+        ctx.save();
+        ctx.shadowColor = "rgba(200,225,238,.9)"; ctx.shadowBlur = 40 * on / Math.sqrt(z0);
+        quad([[-.17, CEILING, z0 + .12], [.17, CEILING, z0 + .12], [.17, CEILING, z1 - .12], [-.17, CEILING, z1 - .12]],
+          "rgba(228,240,246," + on * (.35 + .65 * fog) + ")");
+        ctx.restore();
+      }
+    }
+    // kapıdan sızan ışığın havadaki dağılımı
+    var r = focal * .5, glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    [[0, .3], [.06, .2], [.15, .1], [.35, .035], [.65, .008], [1, 0]].forEach(function (p) {
+      glow.addColorStop(p[0], "rgba(190,214,226," + end * p[1] + ")");
+    });
+    ctx.fillStyle = glow; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    // durum ışıkları
+    for (var j = 0; j < lamps.length; j++) {
+      var l = lamps[j], z = l.z + NEAR + move, power = lit(l.i, t) * Math.exp(-l.i * .1);
+      if (!power) continue;
+      var pulse = still.matches ? .8 : .6 + .4 * Math.sin(now * l.speed + l.phase), size = Math.max(.8, focal * .006 / z);
+      ctx.fillStyle = l.amber ? "rgba(255,178,84," + power * pulse + ")" : "rgba(206,230,240," + power * pulse * .85 + ")";
+      ctx.fillRect(px(l.s * SIDE, z) - size / 2, py(l.y, z) - size / 2, size, size);
+    }
+  }
+  function loop(now) {
+    if (!still.matches) { drawnStill = false; draw(now); }
+    else if (!drawnStill) { target = look = 0; draw(now); drawnStill = true; }
+    requestAnimationFrame(loop);
+  }
+  addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") target = e.clientX / W * 2 - 1; });
+  addEventListener("resize", resize);
+  resize(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
